@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Settings{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Settings</h1>
+    <p class="muted">Current support approval limit: <strong>{{ "{:,}".format(limit) }}</strong> minor units.</p>
+  </div>
+</div>
+<section class="panel narrow">
+  <h2>Support approval limit</h2>
+  <p class="hint">
+    Support can approve and process refunds at or below this amount. Refunds above it move to
+    <code>PENDING_ADMIN</code> after support approval, and an admin completes the second approval.
+  </p>
+  {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+  <form method="post" action="{{ url_for('admin.settings') }}" class="stack">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <label for="support_limit_minor">Limit in minor units</label>
+    <input id="support_limit_minor" name="support_limit_minor" type="number" min="0" step="1"
+           max="1000000000000" value="{{ raw_value }}" required>
+    <p class="hint">Changes are recorded in the audit log.</p>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Update limit</button>
+    </div>
+  </form>
+</section>
+{% endblock %}

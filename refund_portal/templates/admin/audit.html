@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Audit log{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Audit log</h1>
+    <p class="muted">Append-only entries, newest first. Each entry is linked to the previous one by a SHA-256 hash chain.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <div class="alert {{ 'alert-ok' if chain_ok else 'alert-error' }}" role="status">
+    <strong>{{ 'Integrity verified' if chain_ok else 'Integrity check failed' }}:</strong>
+    {{ chain_message }} ({{ total_entries }} total entries)
+  </div>
+  {% if logs %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>#</th><th>When</th><th>Actor</th><th>Action</th><th>Entity</th><th>Summary</th><th>Hash</th></tr>
+      </thead>
+      <tbody>
+        {% for entry in logs %}
+        <tr>
+          <td>{{ entry['id'] }}</td>
+          <td>{{ entry['created_at']|dt }}</td>
+          <td>{{ entry['actor_name'] or 'system' }} <span class="muted">({{ entry['actor_role'] }})</span></td>
+          <td><code>{{ entry['action'] }}</code></td>
+          <td><code>{{ entry['entity_type'] }}:{{ entry['entity_id']|short_id(12) }}</code></td>
+          <td>{{ entry['summary'] }}</td>
+          <td><code class="break">{{ entry['entry_hash']|short_id(12) }}…</code></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="muted">No audit entries yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

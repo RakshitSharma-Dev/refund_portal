@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}Merchant dashboard{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Merchant dashboard</h1>
+    <p class="muted">Submit refund requests and track their review status.</p>
+  </div>
+</div>
+
+<section class="panel">
+  <h2>Payments</h2>
+  {% if payments %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Payment</th>
+          <th>Description</th>
+          <th class="num">Captured</th>
+          <th class="num">Refunded</th>
+          <th class="num">Pending</th>
+          <th class="num">Available</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in payments %}
+        <tr>
+          <td><code>{{ p['id'] }}</code></td>
+          <td>{{ p['description'] }}</td>
+          <td class="num">{{ p['amount_minor']|money(p['currency']) }}</td>
+          <td class="num">{{ p['refunded_amount_minor']|money(p['currency']) }}</td>
+          <td class="num">{{ p['pending_minor']|money(p['currency']) }}</td>
+          <td class="num"><strong>{{ p['available_minor']|money(p['currency']) }}</strong></td>
+          <td class="actions">
+            {% if p['available_minor'] > 0 %}
+              <a class="btn btn-primary btn-small" href="{{ url_for('merchant.new_refund', payment_id=p['id']) }}">Request refund</a>
+            {% else %}
+              <span class="muted">Fully allocated</span>
+            {% endif %}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="muted">No payments are available for this account.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Your refund requests</h2>
+  {% if refunds %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Refund</th>
+          <th>Payment</th>
+          <th class="num">Amount</th>
+          <th>Status</th>
+          <th>Submitted</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in refunds %}
+        <tr>
+          <td><code>{{ r['id']|short_id(10) }}</code></td>
+          <td><code>{{ r['payment_id'] }}</code></td>
+          <td class="num">{{ r['amount_minor']|money(r['currency']) }}</td>
+          <td><span class="status status-{{ r['status']|lower }}">{{ r['status']|replace('_', ' ') }}</span></td>
+          <td>{{ r['created_at']|dt }}</td>
+          <td class="actions"><a class="btn btn-ghost btn-small" href="{{ url_for('refunds.detail', refund_id=r['id']) }}">View</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="muted">No refund requests yet.</p>
+  {% endif %}
+</section>
+{% endblock %}

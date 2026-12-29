@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Review queue{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Review queue</h1>
+    <p class="muted">
+      {% if status == 'PENDING_SUPPORT' %}
+        Refund requests awaiting first-level support review.
+      {% else %}
+        Refunds approved by support above the limit, awaiting admin second approval.
+      {% endif %}
+    </p>
+  </div>
+</div>
+
+<section class="panel">
+  {% if refunds %}
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Refund</th>
+          <th>Merchant</th>
+          <th class="num">Amount</th>
+          <th>Payment</th>
+          <th>Submitted</th>
+          <th>First approver</th>
+          <th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for r in refunds %}
+        <tr>
+          <td><code>{{ r['id']|short_id(10) }}</code></td>
+          <td>{{ r['merchant_name'] }}</td>
+          <td class="num">{{ r['amount_minor']|money(r['currency']) }}</td>
+          <td><code>{{ r['payment_id'] }}</code></td>
+          <td>{{ r['created_at']|dt }}</td>
+          <td>{{ r['first_approver_name'] or '-' }}</td>
+          <td class="actions"><a class="btn btn-primary btn-small" href="{{ url_for('refunds.detail', refund_id=r['id']) }}">Review</a></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% else %}
+    <p class="muted">Nothing is waiting for review right now.</p>
+  {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}New refund request{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>New refund request</h1>
+    <p class="muted"><a href="{{ url_for('merchant.dashboard') }}">← Back to dashboard</a></p>
+  </div>
+</div>
+
+<section class="panel narrow">
+  <dl class="facts">
+    <div><dt>Payment</dt><dd><code>{{ payment['id'] }}</code></dd></div>
+    <div><dt>Description</dt><dd>{{ payment['description'] }}</dd></div>
+    <div><dt>Captured</dt><dd>{{ payment['amount_minor']|money(payment['currency']) }}</dd></div>
+    <div><dt>Available to refund</dt><dd>{{ payment['available_minor']|money(payment['currency']) }}</dd></div>
+  </dl>
+
+  {% if error %}<div class="alert alert-error" role="alert">{{ error }}</div>{% endif %}
+
+  <form method="post" enctype="multipart/form-data" class="stack" novalidate>
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+
+    <label for="amount_minor">Refund amount (minor units)</label>
+    <input id="amount_minor" name="amount_minor" type="number" inputmode="numeric" min="1" step="1"
+           max="{{ payment['available_minor'] }}" value="{{ form['amount_minor'] }}" required>
+    <p class="hint">Example: 1,000.00 is entered as <code>100000</code>. Maximum {{ payment['available_minor'] }}.</p>
+
+    <label for="reason">Reason</label>
+    <textarea id="reason" name="reason" rows="4" minlength="5" maxlength="2000" required>{{ form['reason'] }}</textarea>
+
+    <label for="evidence">Supporting evidence (optional)</label>
+    <input id="evidence" name="evidence" type="file" accept=".pdf,.png,.jpg,.jpeg,application/pdf,image/png,image/jpeg">
+    <p class="hint">PDF, PNG, or JPG only. Maximum 2 MB. The file is validated by content, not just by extension.</p>
+
+    <label for="idempotency_key">Idempotency key</label>
+    <input id="idempotency_key" name="idempotency_key" type="text" value="{{ form['idempotency_key'] }}"
+           pattern="[A-Za-z0-9_-]{8,128}" maxlength="128" required>
+    <p class="hint">Re-submitting with the same key and same values returns the existing request instead of creating a duplicate.</p>
+
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">Submit refund request</button>
+      <a class="btn btn-ghost" href="{{ url_for('merchant.dashboard') }}">Cancel</a>
+    </div>
+  </form>
+</section>
+{% endblock %}

@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% block title %}Refund {{ refund['id']|short_id(10) }}{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Refund <code>{{ refund['id']|short_id(12) }}</code></h1>
+    <p class="muted">
+      <span class="status status-{{ refund['status']|lower }}">{{ refund['status']|replace('_', ' ') }}</span>
+      · submitted {{ refund['created_at']|dt }}
+    </p>
+  </div>
+  <div>
+    {% if g.user['role'] == 'merchant' %}
+      <a class="btn btn-ghost" href="{{ url_for('merchant.dashboard') }}">Back to dashboard</a>
+    {% else %}
+      <a class="btn btn-ghost" href="{{ url_for('staff.queue') }}">Back to queue</a>
+    {% endif %}
+  </div>
+</div>
+
+<section class="panel">
+  <h2>Request details</h2>
+  <dl class="facts">
+    <div><dt>Amount</dt><dd><strong>{{ refund['amount_minor']|money(refund['currency']) }}</strong></dd></div>
+    <div><dt>Payment</dt><dd><code>{{ refund['payment_id'] }}</code></dd></div>
+    <div><dt>Payment description</dt><dd>{{ refund['payment_description'] }}</dd></div>
+    <div><dt>Merchant</dt><dd>{{ refund['merchant_name'] }}</dd></div>
+    <div><dt>Reason</dt><dd class="prewrap">{{ refund['reason'] }}</dd></div>
+    <div><dt>Support approval limit at review time</dt><dd>{{ limit|money(refund['currency']) }}</dd></div>
+    {% if refund['first_approver_name'] %}
+      <div><dt>First approver</dt><dd>{{ refund['first_approver_name'] }}</dd></div>
+    {% endif %}
+    {% if refund['second_approver_name'] %}
+      <div><dt>Second approver</dt><dd>{{ refund['second_approver_name'] }}</dd></div>
+    {% endif %}
+    {% if refund['decision_note'] %}
+      <div><dt>Decision note</dt><dd class="prewrap">{{ refund['decision_note'] }}</dd></div>
+    {% endif %}
+    {% if refund['processed_at'] %}
+      <div><dt>Processed</dt><dd>{{ refund['processed_at']|dt }}</dd></div>
+    {% endif %}
+    {% if refund['rejected_at'] %}
+      <div><dt>Rejected</dt><dd>{{ refund['rejected_at']|dt }}</dd></div>
+    {% endif %}
+  </dl>
+
+  {% if refund['evidence_id'] %}
+  <h3>Supporting evidence</h3>
+  <p>
+    <a href="{{ url_for('refunds.evidence', refund_id=refund['id']) }}">{{ refund['evidence_name'] }}</a>
+    <span class="muted">({{ refund['evidence_content_type'] }}, {{ refund['evidence_size'] }} bytes)</span>
+  </p>
+  <p class="hint">SHA-256: <code class="break">{{ refund['evidence_sha256'] }}</code></p>
+  {% endif %}
+</section>
+
+{% if (g.user['role'] == 'support' and refund['status'] == 'PENDING_SUPPORT') or (g.user['role'] == 'admin' and refund['status'] == 'PENDING_ADMIN') %}
+<section class="panel">
+  <h2>
+    {% if g.user['role'] == 'support' %}
+      Support decision
+    {% else %}
+      Admin second approval
+    {% endif %}
+  </h2>
+  {% if g.user['role'] == 'support' %}
+    <p class="hint">
+      {% if refund['amount_minor'] <= limit %}
+        This amount is within the support limit and will be processed immediately on approval.
+      {% else %}
+        This amount exceeds the support limit, so approval forwards it to an admin for a second approval.
+      {% endif %}
+    </p>
+  {% else %}
+    <p class="hint">Two-person rule: the admin completing this step must differ from the support approver.</p>
+  {% endif %}
+  <form method="post" action="{{ url_for('refunds.approve', refund_id=refund['id']) }}" class="stack">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <label for="approve_note">Decision note (optional)</label>
+    <textarea id="approve_note" name="decision_note" rows="2" maxlength="2000"></textarea>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-primary">
+        {% if g.user['role'] == 'support' and refund['amount_minor'] > limit %}Approve and forward to admin{% else %}Approve{% endif %}
+      </button>
+    </div>
+  </form>
+  <hr>
+  <form method="post" action="{{ url_for('refunds.reject', refund_id=refund['id']) }}" class="stack">
+    <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+    <label for="reject_note">Rejection reason</label>
+    <textarea id="reject_note" name="decision_note" rows="2" maxlength="2000" required></textarea>
+    <div class="form-actions">
+      <button type="submit" class="btn btn-danger">Reject request</button>
+    </div>
+  </form>
+</section>
+{% endif %}
+
+<section class="panel">
+  <h2>Audit trail</h2>
+  {% if audit_logs %}
+    <ol class="timeline">
+      {% for entry in audit_logs %}
+      <li>
+        <div class="timeline-head">
+          <strong>{{ entry['action'] }}</strong>
+          <span class="muted">{{ entry['created_at']|dt }}</span>
+        </div>
+        <div>{{ entry['summary'] }}</div>
+        <div class="muted small">Actor: {{ entry['actor_name'] or 'system' }} ({{ entry['actor_role'] }})</div>
+      </li>
+      {% endfor %}
+    </ol>
+  {% else %}
+    <p class="muted">No audit entries recorded for this refund.</p>
+  {% endif %}
+</section>
+{% endblock %}

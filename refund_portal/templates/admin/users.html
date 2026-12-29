@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Users{% endblock %}
+{% block content %}
+<div class="page-head">
+  <div>
+    <h1>Users</h1>
+    <p class="muted">Accounts and assigned roles. Users are created with the <code>create-user</code> CLI command.</p>
+  </div>
+</div>
+<section class="panel">
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr><th>ID</th><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th>Created</th></tr>
+      </thead>
+      <tbody>
+        {% for u in users %}
+        <tr>
+          <td>{{ u['id'] }}</td>
+          <td>{{ u['display_name'] }}</td>
+          <td>{{ u['email'] }}</td>
+          <td><span class="role-pill role-{{ u['role'] }}">{{ u['role'] }}</span></td>
+          <td>{{ 'yes' if u['is_active'] else 'no' }}</td>
+          <td>{{ u['created_at']|dt }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}

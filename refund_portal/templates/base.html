@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}RefundDesk{% endblock %} · RefundDesk</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="{{ url_for('home.index') if g.user else url_for('auth.login') }}">
+      <span class="brand-mark" aria-hidden="true">RD</span>
+      <span>RefundDesk</span>
+    </a>
+    {% if g.user %}
+    <nav class="nav" aria-label="Primary">
+      {% if g.user['role'] == 'merchant' %}
+        <a href="{{ url_for('merchant.dashboard') }}">Dashboard</a>
+      {% else %}
+        <a href="{{ url_for('staff.queue') }}">Review queue</a>
+      {% endif %}
+      {% if g.user['role'] == 'admin' %}
+        <a href="{{ url_for('admin.users') }}">Users</a>
+        <a href="{{ url_for('admin.audit') }}">Audit log</a>
+        <a href="{{ url_for('admin.settings') }}">Settings</a>
+      {% endif %}
+      <span class="whoami">
+        {{ g.user['display_name'] }}
+        <span class="role-pill role-{{ g.user['role'] }}">{{ g.user['role'] }}</span>
+      </span>
+      <form method="post" action="{{ url_for('auth.logout') }}" class="inline-form">
+        <input type="hidden" name="_csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-ghost">Sign out</button>
+      </form>
+    </nav>
+    {% endif %}
+  </header>
+
+  <main class="container">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% if messages %}
+        <div class="flashes" role="status">
+          {% for category, message in messages %}
+            <div class="flash flash-{{ category }}">{{ message }}</div>
+          {% endfor %}
+        </div>
+      {% endif %}
+    {% endwith %}
+    {% block content %}{% endblock %}
+  </main>
+
+  <footer class="footer">
+    RefundDesk · Security-by-design demo · Amounts are stored in minor units.
+  </footer>
+</body>
+</html>
